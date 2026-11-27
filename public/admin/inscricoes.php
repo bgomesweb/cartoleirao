@@ -42,7 +42,11 @@ require __DIR__ . '/includes/header.php';
         <a href="<?= e($filterUrl('pending')) ?>" class="<?= $paidFilter === 'pending' ? 'active' : '' ?>">Pendentes <?= (int) $counters['pending'] ?></a>
     </div>
 
-    <div class="search ms-auto">
+    <button type="button" class="btn btn-sm btn-soft ms-auto btn-incluir" data-liga="<?= $selectedLeagueId ?>">
+        <i class="fa-solid fa-plus"></i> Incluir
+    </button>
+
+    <div class="search">
         <i class="fa-solid fa-magnifying-glass"></i>
         <input type="search" id="filtro-busca" class="form-control" placeholder="Buscar por nome, e-mail ou time…" autocomplete="off">
     </div>
@@ -115,6 +119,21 @@ require __DIR__ . '/includes/header.php';
                                    maxlength="255" placeholder="Adicionar observação…"
                                    data-id="<?= (int) $r['id'] ?>" data-original="<?= e($r['notes'] ?? '') ?>"
                                    value="<?= e($r['notes'] ?? '') ?>">
+                            <button type="button" class="btn btn-sm btn-soft btn-editar"
+                                    data-id="<?= (int) $r['id'] ?>"
+                                    data-nome="<?= e($r['name']) ?>"
+                                    data-email="<?= e($r['email']) ?>"
+                                    data-whatsapp="<?= e($r['whatsapp']) ?>"
+                                    data-time="<?= e($r['cartola_team_name'] ?? '') ?>"
+                                    title="Editar inscrição">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-soft text-danger btn-excluir"
+                                    data-id="<?= (int) $r['id'] ?>"
+                                    data-nome="<?= e($r['name']) ?>"
+                                    title="Excluir inscrição">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
                             <button type="button" class="btn btn-sm btn-soft btn-cobrar nowrap"
                                     data-id="<?= (int) $r['id'] ?>"
                                     data-nome="<?= e($r['name']) ?>"
@@ -151,6 +170,43 @@ require __DIR__ . '/includes/header.php';
                 </div>
             </div>
         </div>
+    </div>
+</div>
+
+<!-- Modal de inclusão/edição de inscrição -->
+<div class="modal fade" id="modalInscricao" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" id="form-inscricao">
+            <div class="modal-header">
+                <h5 class="modal-title" id="inscricao-titulo">Incluir inscrição</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" name="id" value="">
+                <input type="hidden" name="league_id" value="<?= $selectedLeagueId ?>">
+                <div class="mb-3">
+                    <label class="form-label">Nome</label>
+                    <input type="text" name="name" class="form-control" maxlength="150" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">E-mail</label>
+                    <input type="email" name="email" class="form-control" maxlength="150" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">WhatsApp</label>
+                    <input type="text" name="whatsapp" class="form-control" maxlength="20" required>
+                </div>
+                <div class="mb-1">
+                    <label class="form-label">Time no Cartola</label>
+                    <input type="text" name="cartola_team_name" class="form-control" maxlength="150">
+                </div>
+                <div class="text-danger small mt-2" id="inscricao-erro" hidden></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-soft" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Salvar</button>
+            </div>
+        </form>
     </div>
 </div>
 

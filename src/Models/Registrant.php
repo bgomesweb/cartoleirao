@@ -95,6 +95,40 @@ class Registrant
         return ['paid' => (bool) $row['paid'], 'paid_at' => $row['paid_at']];
     }
 
+    /**
+     * Updates the editable sign-up data of a registrant.
+     *
+     * @throws \InvalidArgumentException if the e-mail already belongs to another registrant of the league
+     */
+    public static function updateData(int $id, array $data): void
+    {
+        $stmt = Connection::get()->prepare('
+            UPDATE registrants
+            SET name = :name, email = :email, whatsapp = :whatsapp, cartola_team_name = :team
+            WHERE id = :id
+        ');
+
+        try {
+            $stmt->execute([
+                ':name' => $data['name'],
+                ':email' => $data['email'],
+                ':whatsapp' => $data['whatsapp'],
+                ':team' => ($data['cartola_team_name'] ?? null) ?: null,
+                ':id' => $id,
+            ]);
+        } catch (PDOException $e) {
+            if ($e->getCode() === '23000') {
+                throw new \InvalidArgumentException('Este e-mail já está inscrito nesta liga.');
+            }
+            throw $e;
+        }
+    }
+
+    public static function delete(int $id): void
+    {
+        Connection::get()->prepare('DELETE FROM registrants WHERE id = ?')->execute([$id]);
+    }
+
     public static function updateNotes(int $id, string $notes): void
     {
         $notes = mb_substr(trim($notes), 0, 255);

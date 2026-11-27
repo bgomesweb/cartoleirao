@@ -70,6 +70,51 @@ $(function () {
             .always(function () { $input.prop('disabled', false); });
     });
 
+    // Add / edit / delete registration
+    const inscModal = () => bootstrap.Modal.getOrCreateInstance(document.getElementById('modalInscricao'));
+    const $formInsc = $('#form-inscricao');
+
+    function openInscricao(title, data) {
+        $('#inscricao-titulo').text(title);
+        $('#inscricao-erro').prop('hidden', true);
+        $formInsc.find('[name=id]').val(data.id || '');
+        $formInsc.find('[name=name]').val(data.nome || '');
+        $formInsc.find('[name=email]').val(data.email || '');
+        $formInsc.find('[name=whatsapp]').val(data.whatsapp || '');
+        $formInsc.find('[name=cartola_team_name]').val(data.time || '');
+        inscModal().show();
+    }
+
+    $(document).on('click', '.btn-incluir', function () { openInscricao('Incluir inscrição', {}); });
+    $(document).on('click', '.btn-editar', function () { openInscricao('Editar inscrição', $(this).data()); });
+
+    $formInsc.on('submit', function (e) {
+        e.preventDefault();
+        const $submit = $formInsc.find('[type=submit]').prop('disabled', true);
+        $.post('ajax_salvar_inscricao.php', $formInsc.serialize() + '&_csrf=' + encodeURIComponent(csrfToken))
+            .done(function (resp) {
+                if (resp.ok) { location.reload(); return; }
+                $('#inscricao-erro').text(resp.error || 'Não foi possível salvar.').prop('hidden', false);
+            })
+            .fail(function (xhr) {
+                $('#inscricao-erro').text((xhr.responseJSON && xhr.responseJSON.error) || 'Erro de comunicação com o servidor.').prop('hidden', false);
+            })
+            .always(function () { $submit.prop('disabled', false); });
+    });
+
+    $(document).on('click', '.btn-excluir', function () {
+        const $btn = $(this);
+        if (!confirm('Excluir a inscrição de ' + $btn.data('nome') + '? Esta ação não pode ser desfeita.')) { return; }
+        $btn.prop('disabled', true);
+        $.post('ajax_excluir_inscricao.php', { id: $btn.data('id'), _csrf: csrfToken })
+            .done(function (resp) {
+                if (resp.ok) { location.reload(); return; }
+                alert(resp.error || 'Não foi possível excluir.');
+                $btn.prop('disabled', false);
+            })
+            .fail(function () { alert('Erro de comunicação com o servidor.'); $btn.prop('disabled', false); });
+    });
+
     // Payment reminder e-mail
     $(document).on('click', '.btn-cobrar', function () {
         const $btn = $(this);
