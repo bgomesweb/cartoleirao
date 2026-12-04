@@ -64,6 +64,7 @@ CREATE TABLE IF NOT EXISTS seasons (
     year SMALLINT NOT NULL,
     is_active TINYINT(1) NOT NULL DEFAULT 0,
     registration_deadline DATETIME NULL,
+    finished_at DATETIME NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uq_seasons_year (year)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

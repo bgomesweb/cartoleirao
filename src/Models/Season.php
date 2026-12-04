@@ -101,6 +101,21 @@ class Season
         self::$activeId = $id;
     }
 
+    /** Marks the season as finished (or reopens it): finished seasons show the end-of-season team recap. */
+    public static function setFinished(int $id, bool $finished): void
+    {
+        $stmt = Connection::get()->prepare('UPDATE seasons SET finished_at = ' . ($finished ? 'COALESCE(finished_at, NOW())' : 'NULL') . ' WHERE id = ?');
+        $stmt->execute([$id]);
+    }
+
+    /** True when the active season was closed by the admin. */
+    public static function activeFinished(): bool
+    {
+        $active = self::active();
+
+        return $active !== null && !empty($active['finished_at']);
+    }
+
     public static function deadlinePassed(?array $season = null): bool
     {
         $season = $season ?? self::active();

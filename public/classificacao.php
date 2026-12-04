@@ -63,6 +63,7 @@ function paidBadge(array $row): string
         : '<span class="badge-pendente">pendente</span>';
 }
 
+$seasonFinished = \Cartoleirao\Models\Season::activeFinished();
 $leagues = League::all();
 $leagueId = isset($_GET['liga_id']) ? (int) $_GET['liga_id'] : ($leagues[0]['id'] ?? 0);
 
@@ -185,6 +186,10 @@ require __DIR__ . '/includes/header.php';
         <p><?= e($currentLeague['name'] ?? '') ?></p>
     </div>
 
+    <?php if ($seasonFinished): ?>
+        <div class="live-note"><i class="fa-solid fa-flag-checkered"></i> Temporada encerrada! Clique em um time da classificação geral para ver o resumo dele na temporada.</div>
+    <?php endif; ?>
+
     <div class="controls">
         <?php if (count($leagues) > 1): ?>
             <div class="segmented" role="tablist" aria-label="Liga">
@@ -262,7 +267,11 @@ require __DIR__ . '/includes/header.php';
                                 <?= crestImg($t['crest_url'] ?? null, '') ?>
                                 <div>
                                     <div class="nm">
-                                        <?= e(teamDisplayName($t)) ?>
+                                        <?php if ($seasonFinished): ?>
+                                            <a href="fim-de-jogo.php?id=<?= (int) $t['id'] ?>" class="rk-link"><?= e(teamDisplayName($t)) ?></a>
+                                        <?php else: ?>
+                                            <?= e(teamDisplayName($t)) ?>
+                                        <?php endif; ?>
                                         <?php if ($marketOpen): ?><a href="desempenho.php?id=<?= (int) $t['id'] ?>" class="btn-desempenho">Desempenho</a><?php endif; ?>
                                         <?php if (!empty($t['is_subscriber'])): ?><span class="pc-badge-pro">PRO</span><?php endif; ?>
                                         <?php if ($change > 0): ?>
@@ -337,7 +346,13 @@ require __DIR__ . '/includes/header.php';
                     <div class="podium-card p<?= $pos ?>">
                         <div class="podium-medal"><?= $medals[$pos] ?></div>
                         <?= crestImg($r['crest_url'] ?? null, '') ?>
-                        <div class="podium-name"><?= e(teamDisplayName($r)) ?></div>
+                        <div class="podium-name">
+                            <?php if ($seasonFinished && $mode === 'geral'): ?>
+                                <a href="fim-de-jogo.php?id=<?= (int) $r['official_league_team_id'] ?>" class="rk-link"><?= e(teamDisplayName($r)) ?></a>
+                            <?php else: ?>
+                                <?= e(teamDisplayName($r)) ?>
+                            <?php endif; ?>
+                        </div>
                         <?php if (!empty($r['registrant_name'])): ?><div class="podium-owner"><?= e($r['registrant_name']) ?></div><?php endif; ?>
                         <div class="podium-points"><?= $fmtPoints($r) ?> <small><?= $pointsLabel ?></small>
                         <?php if ($isLive): ?><span class="round-gain"><?= $roundGain($r) ?></span><?php endif; ?></div>
@@ -368,6 +383,8 @@ require __DIR__ . '/includes/header.php';
                         <div class="rk-name">
                             <?php if ($isLive): ?>
                                 <a href="time.php?id=<?= (int) $r['official_league_team_id'] ?>" class="rk-link"><?= e(teamDisplayName($r)) ?></a>
+                            <?php elseif ($seasonFinished && $mode === 'geral'): ?>
+                                <a href="fim-de-jogo.php?id=<?= (int) $r['official_league_team_id'] ?>" class="rk-link"><?= e(teamDisplayName($r)) ?></a>
                             <?php else: ?>
                                 <?= e(teamDisplayName($r)) ?>
                             <?php endif; ?>

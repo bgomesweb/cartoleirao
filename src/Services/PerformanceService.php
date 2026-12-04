@@ -33,7 +33,7 @@ class PerformanceService
         $responses = [];
         $missing = [];
         foreach ($rounds as $n) {
-            $cached = $this->read("{$cartolaTeamId}-{$n}");
+            $cached = $this->read("v2-{$cartolaTeamId}-{$n}");
             if ($cached !== null) {
                 $responses[$n] = $cached;
             } else {
@@ -43,7 +43,7 @@ class PerformanceService
         if ($missing) {
             foreach ($this->api->teamRounds($cartolaTeamId, $missing) as $n => $response) {
                 $responses[$n] = $this->compact($response);
-                $this->write("{$cartolaTeamId}-{$n}", $responses[$n]);
+                $this->write("v2-{$cartolaTeamId}-{$n}", $responses[$n]);
             }
         }
         ksort($responses);
@@ -51,16 +51,29 @@ class PerformanceService
         $picked = [];
         $captains = [];
         $series = [];
+        $scorers = [];
+        $bestSingle = null;
+        $formations = [];
         $crest = null;
         foreach ($responses as $n => $r) {
             $crest = $r['crest'] ?? $crest;
             $series[] = ['round' => $n, 'points' => $r['points'], 'patrimony' => $r['patrimony'], 'variation' => $r['variation']];
+            if ($r['formation'] !== null) {
+                $formations[$r['formation']] = ($formations[$r['formation']] ?? 0) + 1;
+            }
             foreach ($r['players'] as $p) {
                 $picked[$p['id']] ??= $p + ['count' => 0];
                 $picked[$p['id']]['count']++;
+                $scorers[$p['id']] ??= $p + ['count' => 0, 'total' => 0.0];
+                $scorers[$p['id']]['count']++;
+                $scorers[$p['id']]['total'] += $p['points'];
+                if ($bestSingle === null || $p['points'] > $bestSingle['points']) {
+                    $bestSingle = $p + ['round' => $n];
+                }
                 if ($p['id'] === $r['captain_id']) {
-                    $captains[$p['id']] ??= $p + ['count' => 0];
+                    $captains[$p['id']] ??= $p + ['count' => 0, 'total' => 0.0];
                     $captains[$p['id']]['count']++;
+                    $captains[$p['id']]['total'] += $p['points'];
                 }
             }
         }
@@ -70,6 +83,9 @@ class PerformanceService
             'crest' => $crest,
             'most_picked' => self::top($picked),
             'most_captain' => self::top($captains),
+            'top_scorers' => self::topBy($scorers, 'total'),
+            'best_single' => $bestSingle,
+            'formations' => self::formationList($formations),
             'missing' => count($rounds) - count($responses),
         ];
     }
@@ -81,6 +97,30 @@ class PerformanceService
         return array_slice($players, 0, self::TOP);
     }
 
+    /** @return array[] players sorted by a numeric field (best first), then by name */
+    private static function topBy(array $players, string $field): array
+    {
+        usort($players, fn($a, $b) => [$b[$field], $a['name']] <=> [$a[$field], $b['name']]);
+
+        return array_slice($players, 0, self::TOP);
+    }
+
+    /** @return array[] [['name' => '4-3-3', 'count' => n], ...] most used first */
+    private static function formationList(array $counts): array
+    {
+        arsort($counts);
+        $list = [];
+        foreach ($counts as $name => $count) {
+            $list[] = ['name' => (string) $name, 'count' => $count];
+        }
+
+        return $list;
+    }
+
+    /** Cartola's esquema_id => formation. */
+    private const FORMATIONS = [1 => '3-4-3', 2 => '3-5-2', 3 => '4-3-3', 4 => '4-4-2', 5 => '4-5-1', 6 => '5-3-2', 7 => '5-4-1'];
+    private const POSITIONS = [1 => 'Goleiro', 2 => 'Lateral', 3 => 'Zagueiro', 4 => 'Meia', 5 => 'Atacante', 6 => 'Técnico'];
+
     private function compact(array $response): array
     {
         $players = [];
@@ -89,6 +129,8 @@ class PerformanceService
                 'id' => (int) $a['atleta_id'],
                 'name' => $a['apelido'] ?? '',
                 'photo' => isset($a['foto']) ? str_replace('FORMATO', '220x220', $a['foto']) : null,
+                'points' => round((float) ($a['pontos_num'] ?? 0), 2),
+                'position' => self::POSITIONS[(int) ($a['posicao_id'] ?? 0)] ?? '',
             ];
         }
 
@@ -97,6 +139,7 @@ class PerformanceService
             'patrimony' => isset($response['patrimonio']) ? round((float) $response['patrimonio'], 2) : null,
             'variation' => isset($response['variacao_patrimonio']) ? round((float) $response['variacao_patrimonio'], 2) : null,
             'crest' => $response['time']['url_escudo_png'] ?? $response['time']['url_escudo_svg'] ?? null,
+            'formation' => self::FORMATIONS[(int) ($response['esquema_id'] ?? 0)] ?? null,
             'captain_id' => isset($response['capitao_id']) ? (int) $response['capitao_id'] : null,
             'players' => $players,
         ];

@@ -25,6 +25,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } elseif ($action === 'ativar' && Season::findById($seasonId)) {
                 Season::activate($seasonId);
                 $message = 'Temporada ativada e inscrições abertas em todas as ligas.';
+            } elseif (in_array($action, ['encerrar', 'reabrir'], true) && Season::findById($seasonId)) {
+                Season::setFinished($seasonId, $action === 'encerrar');
+                $message = $action === 'encerrar'
+                    ? 'Temporada encerrada: ao clicar num time na classificação aparece o resumo da temporada.'
+                    : 'Temporada reaberta.';
             } elseif ($action === 'prazo' && Season::findById($seasonId)) {
                 Season::setDeadline($seasonId, (string) ($_POST['prazo'] ?? ''));
                 $message = 'Prazo de inscrição atualizado.';
@@ -99,6 +104,9 @@ require __DIR__ . '/includes/header.php';
                         <?php else: ?>
                             <span class="chip">Encerrada / futura</span>
                         <?php endif; ?>
+                        <?php if (!empty($season['finished_at'])): ?>
+                            <span class="chip chip-accent"><i class="fa-solid fa-flag-checkered"></i> Resumo liberado</span>
+                        <?php endif; ?>
                     </td>
                     <td><?= $summary['registrants'] ?></td>
                     <td><?= $summary['teams'] ?></td>
@@ -116,6 +124,15 @@ require __DIR__ . '/includes/header.php';
                         <a href="temporada-historico.php?id=<?= $sid ?>" class="btn btn-sm btn-outline-secondary">
                             <i class="fa-solid fa-clock-rotate-left"></i> Ver histórico
                         </a>
+                        <form method="post" class="d-inline"
+                              onsubmit="return confirm('<?= empty($season['finished_at']) ? 'Encerrar a temporada ' . (int) $season['year'] . '? Ao clicar num time da classificação o visitante verá o resumo da temporada.' : 'Reabrir a temporada? O resumo deixa de aparecer.' ?>');">
+                            <?= Csrf::field() ?>
+                            <input type="hidden" name="acao" value="<?= empty($season['finished_at']) ? 'encerrar' : 'reabrir' ?>">
+                            <input type="hidden" name="temporada_id" value="<?= $sid ?>">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                <i class="fa-solid fa-flag-checkered"></i> <?= empty($season['finished_at']) ? 'Encerrar' : 'Reabrir' ?>
+                            </button>
+                        </form>
                         <?php if (!$isActive): ?>
                             <form method="post" class="d-inline"
                                   onsubmit="return confirm('Ativar a temporada <?= (int) $season['year'] ?>? O site passa a mostrar só a inscrição e as inscrições de todas as ligas são abertas.');">
